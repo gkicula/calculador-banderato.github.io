@@ -93,7 +93,7 @@ function updateFromForm(changed){
  p.name=$("name").value;p.qty=$("qty").value===""?"":Number($("qty").value);
  p.boxCost=Number($("boxCost").value||0);p.shipping=Number($("shipping").value||0);p.vat=Number($("vat").value||0);
  if(changed==="sellNet"){p.sellNet=$("sellNet").value===""?null:Number($("sellNet").value);if(p.sellNet!==null&&p.qty>0){const c=calc({...p,sellNet:null});p.target=p.sellNet-c.cost;}}
- else {p.target=Number($("target").value||0);p.sellNet=null;}
+ else {p.target=Number($("target").value.replace(",", ".")||0);p.sellNet=null;}
  render();
 }
 function render(){
