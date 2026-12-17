@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PITÉU · Calculadora de preços</title>
+<style>
+:root{--ink:#20251f;--muted:#6d756c;--paper:#f5f3ed;--card:#fffefa;--line:#e4e0d6;--accent:#b94f32;--green:#356b50}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#242b24;color:#fff;padding:28px max(22px,calc((100% - 1180px)/2)) 25px}
+.kicker{text-transform:uppercase;letter-spacing:.18em;font-size:11px;color:#d9b69e;font-weight:700}
+h1{font-size:clamp(28px,4vw,42px);margin:7px 0 4px;letter-spacing:-.04em}header p{margin:0;color:#d5dbd2}
+main{max-width:1180px;margin:26px auto;padding:0 20px 50px}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+button{border:0;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer;background:var(--accent);color:white}
+button.secondary{background:#e8e5dc;color:var(--ink)}button:hover{filter:brightness(.96)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tab{background:#e8e5dc;color:var(--ink)}.tab.active{background:#242b24;color:white}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:20px;margin-bottom:18px;box-shadow:0 3px 14px #29261c08}
+h2{font-size:18px;margin:0 0 14px;letter-spacing:-.02em}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(130px,1fr));gap:12px}
+label{display:block;color:var(--muted);font-size:12px;font-weight:650;margin-bottom:5px}
+input{width:100%;border:1px solid #d9d5ca;background:#fff;border-radius:8px;padding:10px 11px;color:var(--ink);font:inherit;min-width:0}
+input:focus{outline:2px solid #d8a28f;border-color:var(--accent)}
+input[readonly]{background:#f2f0e9;color:#51594f}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.metric{background:#f4f2eb;border-radius:10px;padding:13px}.metric span{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:22px;margin-top:3px;letter-spacing:-.03em}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:900px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}td input{width:100px;padding:7px 8px}td.name input{width:180px}.num{text-align:right;font-variant-numeric:tabular-nums}.table-wrap .small{font-size:12px;color:var(--muted)}
+.note{font-size:12px;color:var(--muted);margin:12px 0 0}.profit{color:var(--green);font-weight:750}.warning{color:#96522f}
+.hidden{display:none}.footer{font-size:12px;color:var(--muted);text-align:center;padding:15px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){main{padding:0 12px 35px}.panel{padding:14px}.grid{grid-template-columns:1fr 1fr}.metric strong{font-size:19px}}
+</style></head>
+<body>
+<header><div class="kicker">PITÉU · Gestão de produto</div><h1>Calculadora de preços</h1><p>Altera os parâmetros e acompanha os custos, preços e indicadores em tempo real.</p></header>
+<main>
+<div class="toolbar"><div class="tabs" id="tabs"></div><div><button class="secondary" id="add">+ Adicionar produto</button> <button class="secondary" id="reset">Repor dados iniciais</button></div></div>
+<section class="panel">
+<h2 id="productTitle">Produto</h2>
+<div class="grid">
+<div><label>Descrição</label><input id="name"></div>
+<div><label>Unidades por caixa</label><input id="qty" type="number" min="0" step="1"></div>
+<div><label>Preço de compra da caixa (€)</label><input id="boxCost" type="number" min="0" step=".01"></div>
+<div><label>Custo de envio (%)</label><input id="shipping" type="number" min="0" step=".1"></div>
+<div><label>IVA (%)</label><input id="vat" type="number" min="0" step=".1"></div>
+<div><label>Lucro pretendido por unidade (€)</label><input id="target" type="number" step=".01"></div>
+<div><label>Preço de venda unitário sem IVA (€)</label><input id="sellNet" type="number" min="0" step=".01"></div>
+<div><label>Custo de compra unitário (€)</label><input id="unitBase" readonly></div>
+<div><label>Custo de envio unitário (€)</label><input id="unitShip" readonly></div>
+<div><label>Custo total unitário (€)</label><input id="unitCost" readonly></div>
+</div>
+<p class="note">Podes editar o lucro pretendido ou o preço de venda sem IVA. Se alterares um, o outro é recalculado. Os restantes valores são atualizados automaticamente.</p>
+</section>
+<section class="panel">
+<h2>Resultado e rentabilidade</h2>
+<div class="metrics">
+<div class="metric"><span>Preço unitário com IVA</span><strong id="sellGross">—</strong></div>
+<div class="metric"><span>Preço da caixa sem IVA</span><strong id="boxNet">—</strong></div>
+<div class="metric"><span>Preço da caixa com IVA</span><strong id="boxGross">—</strong></div>
+<div class="metric"><span>Lucro bruto por unidade</span><strong class="profit" id="profit">—</strong></div>
+<div class="metric"><span>Margem de lucro (sem IVA)</span><strong id="margin">—</strong></div>
+<div class="metric"><span>Markup (sem IVA)</span><strong id="markup">—</strong></div>
+<div class="metric"><span>Lucro bruto por caixa</span><strong class="profit" id="boxProfit">—</strong></div>
+<div class="metric"><span>IVA incluído no preço unitário</span><strong id="vatAmount">—</strong></div>
+</div>
+<p class="note">Margem = lucro ÷ preço de venda sem IVA. Markup = lucro ÷ custo unitário. O IVA é apresentado separadamente e não é tratado como lucro.</p>
+</section>
+<section class="panel">
+<h2>Resumo de todos os produtos</h2><div class="table-wrap"><table><thead><tr><th>Produto</th><th>Unid./caixa</th><th>Custo unit.</th><th>Venda s/IVA</th><th>Venda c/IVA</th><th>Caixa c/IVA</th><th>Margem</th><th>Markup</th></tr></thead><tbody id="summary"></tbody></table></div>
+<p class="note">Na tabela, seleciona um produto para o editar. O produto “cubos de queijo” começa sem quantidade definida; introduz o número de unidades para ativar os cálculos.</p>
+</section>
+<div class="footer">PITÉU · Valores em euros · Cálculos indicativos, arredondados a 2 casas decimais.</div>
+</main>
+<script>
+const initial=[
+{name:"cecina",qty:20,boxCost:14.85,shipping:6,vat:13,target:.40},
+{name:"queijo e anchova",qty:16,boxCost:11.61,shipping:6,vat:13,target:.40},
+{name:"jamon",qty:20,boxCost:12.53,shipping:6,vat:13,target:.40},
+{name:"andaluz",qty:20,boxCost:11.18,shipping:6,vat:13,target:.40},
+{name:"gilda anchova e queijo",qty:12,boxCost:10.26,shipping:6,vat:13,target:.40},
+{name:"cubos de queijo",qty:"",boxCost:70.52,shipping:0,vat:13,target:.40}
+];
+let products=initial.map(x=>({...x,sellNet:null})), active=0, updating=false;
+const $=id=>document.getElementById(id);
+const money=n=>Number.isFinite(n)?n.toLocaleString("pt-PT",{style:"currency",currency:"EUR"}):"—";
+const pct=n=>Number.isFinite(n)?(n*100).toLocaleString("pt-PT",{maximumFractionDigits:2})+"%":"—";
+function calc(p){
+ const q=Number(p.qty), base=q>0?Number(p.boxCost)/q:NaN, ship=base*Number(p.shipping||0)/100, cost=base+ship;
+ const sell=Number.isFinite(Number(p.sellNet))&&p.sellNet!==null?Number(p.sellNet):cost+Number(p.target||0);
+ const profit=sell-cost, gross=sell*(1+Number(p.vat||0)/100);
+ return {base,ship,cost,sell,profit,gross,boxNet:sell*q,boxGross:gross*q,margin:sell>0?profit/sell:NaN,markup:cost>0?profit/cost:NaN,boxProfit:profit*q,vatAmount:gross-sell,valid:q>0&&Number.isFinite(cost)};
+}
+function updateFromForm(changed){
+ const p=products[active]; if(!p)return;
+ p.name=$("name").value;p.qty=$("qty").value===""?"":Number($("qty").value);
+ p.boxCost=Number($("boxCost").value||0);p.shipping=Number($("shipping").value||0);p.vat=Number($("vat").value||0);
+ if(changed==="sellNet"){p.sellNet=$("sellNet").value===""?null:Number($("sellNet").value);if(p.sellNet!==null&&p.qty>0){const c=calc({...p,sellNet:null});p.target=p.sellNet-c.cost;}}
+ else {p.target=Number($("target").value||0);p.sellNet=null;}
+ render();
+}
+function render(){
+ const p=products[active],r=calc(p);$("productTitle").textContent=p.name||"Produto";
+ ["name","qty","boxCost","shipping","vat","target"].forEach((id)=>$(id).value=p[id]??"");
+ $("sellNet").value=r.valid?r.sell.toFixed(2):"";
+ $("unitBase").value=r.valid?money(r.base):"";
+ $("unitShip").value=r.valid?money(r.ship):"";
+ $("unitCost").value=r.valid?money(r.cost):"";
+ $("sellGross").textContent=r.valid?money(r.gross):"—";$("boxNet").textContent=r.valid?money(r.boxNet):"—";$("boxGross").textContent=r.valid?money(r.boxGross):"—";
+ $("profit").textContent=r.valid?money(r.profit):"—";$("margin").textContent=r.valid?pct(r.margin):"—";$("markup").textContent=r.valid?pct(r.markup):"—";
+ $("boxProfit").textContent=r.valid?money(r.boxProfit):"—";$("vatAmount").textContent=r.valid?money(r.vatAmount):"—";
+ $("tabs").innerHTML="";products.forEach((x,i)=>{const b=document.createElement("button");b.className="tab"+(i===active?" active":"");b.textContent=x.name||"Produto "+(i+1);b.onclick=()=>{active=i;render()};$("tabs").appendChild(b)});
+ $("summary").innerHTML="";products.forEach((x,i)=>{const a=calc(x),tr=document.createElement("tr");tr.innerHTML=`<td class="name"></td><td class="num">${x.qty||"—"}</td><td class="num">${a.valid?money(a.cost):"—"}</td><td class="num">${a.valid?money(a.sell):"—"}</td><td class="num">${a.valid?money(a.gross):"—"}</td><td class="num">${a.valid?money(a.boxGross):"—"}</td><td class="num">${a.valid?pct(a.margin):"—"}</td><td class="num">${a.valid?pct(a.markup):"—"}</td>`;tr.querySelector("td").textContent=x.name;tr.style.cursor="pointer";tr.onclick=()=>{active=i;render();window.scrollTo({top:0,behavior:"smooth"})};$("summary").appendChild(tr)});
+}
+["name","qty","boxCost","shipping","vat","target","sellNet"].forEach(id=>$(id).addEventListener("input",()=>updateFromForm(id)));
+$("add").onclick=()=>{products.push({name:"Novo produto",qty:1,boxCost:0,shipping:0,vat:13,target:.4,sellNet:null});active=products.length-1;render()};
+$("reset").onclick=()=>{products=initial.map(x=>({...x,sellNet:null}));active=0;render()};
+render();
+</script></body></html>
